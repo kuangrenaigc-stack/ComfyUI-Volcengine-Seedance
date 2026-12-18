@@ -74,3 +74,11 @@ poll_interval: 30
 - 官方对不同场景的 `role` 有互斥规则：首帧/首尾帧、多模态参考不要混用。节点会拦截明显冲突，例如同时传两个首帧，或把首尾帧和参考素材混用。
 - `wait_for_result=True` 会阻塞当前 ComfyUI 执行队列，直到任务成功、失败或超时。想异步提交时可关闭它，然后用 Query 节点取结果。
 - `extra_json` 会合并到最终 request body，可用来加入官方新增字段；如果里面包含 `content`，会覆盖节点自动构建的内容。
+
+## 本地多图参考（开发分支）
+
+在 Generate 节点将 `image_role` 设为 `reference_image`，将第一张本地图的 IMAGE 输出接到 `image`，其余两张分别接到 `reference_image_2` 和 `reference_image_3`。各端口可选，图片由插件编码为 Base64。还可以通过原有的 `reference_image_urls` 每行添加一张远程图片。提示词按实际传入顺序说明图片职责。
+
+首尾帧模式保持原有用法。首尾帧不能与参考图、参考视频或参考音频混用。模型的图片数量和请求体大小限制仍由方舟接口执行，添加多张大图时注意 64 MB 请求体限制。
+
+离线测试使用 `python3 -m unittest discover -s tests`。

@@ -290,6 +290,7 @@ def _build_content(
     reference_audio_urls: str,
     image: Any | None = None,
     last_frame_image: Any | None = None,
+    reference_images: tuple[Any, ...] = (),
 ) -> list[dict[str, Any]]:
     content: list[dict[str, Any]] = []
     prompt = (prompt or "").strip()
@@ -321,6 +322,13 @@ def _build_content(
     if last_frame_image is not None:
         content.append(_media_item("image", _image_to_data_uri(last_frame_image), "last_frame"))
         last_frame_count += 1
+
+    for images in reference_images:
+        # ComfyUI IMAGE tensors may contain a batch of differently sourced images.
+        batch = images if getattr(images, "ndim", 0) == 4 else [images]
+        for reference in batch:
+            content.append(_media_item("image", _image_to_data_uri(reference), "reference_image"))
+            reference_count += 1
 
     for url in _split_lines(reference_image_urls):
         content.append(_media_item("image", url, "reference_image"))
@@ -375,6 +383,7 @@ def _build_payload(
     extra_json: str,
     image: Any | None = None,
     last_frame_image: Any | None = None,
+    reference_images: tuple[Any, ...] = (),
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "model": (model or DEFAULT_MODEL).strip() or DEFAULT_MODEL,
@@ -388,6 +397,7 @@ def _build_payload(
             reference_audio_urls=reference_audio_urls,
             image=image,
             last_frame_image=last_frame_image,
+            reference_images=reference_images,
         ),
         "resolution": resolution,
         "ratio": ratio,
@@ -486,6 +496,8 @@ class SeedanceGenerateNode:
             "optional": {
                 "image": ("IMAGE",),
                 "last_frame_image": ("IMAGE",),
+                "reference_image_2": ("IMAGE",),
+                "reference_image_3": ("IMAGE",),
             },
         }
 
@@ -514,6 +526,7 @@ class SeedanceGenerateNode:
             extra_json=kwargs.get("extra_json", "{}"),
             image=kwargs.get("image"),
             last_frame_image=kwargs.get("last_frame_image"),
+            reference_images=tuple(kwargs[name] for name in ("reference_image_2", "reference_image_3") if kwargs.get(name) is not None),
         )
 
         base_url = kwargs.get("base_url", DEFAULT_BASE_URL)
